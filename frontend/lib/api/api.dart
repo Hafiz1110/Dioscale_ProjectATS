@@ -77,6 +77,34 @@ class ApiService {
     throw Exception(error['message'] ?? 'Gagal menambah kategori');
   }
 
+  static Future<Category> updateCategory({
+    required int id,
+    required String name,
+  }) async {
+    final response = await http.put(
+      Uri.parse('$baseUrl/categories/$id'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'name': name}),
+    );
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      return Category.fromJson(data['data']);
+    }
+
+    final error = jsonDecode(response.body);
+    throw Exception(error['message'] ?? 'Gagal mengubah kategori');
+  }
+
+  static Future<void> deleteCategory(int id) async {
+    final response = await http.delete(Uri.parse('$baseUrl/categories/$id'));
+
+    if (response.statusCode != 200) {
+      final error = jsonDecode(response.body);
+      throw Exception(error['message'] ?? 'Gagal menghapus kategori');
+    }
+  }
+
   static Future<List<Post>> getPosts({int? categoryId}) async {
     final uri = Uri.parse('$baseUrl/posts').replace(
       queryParameters: categoryId == null

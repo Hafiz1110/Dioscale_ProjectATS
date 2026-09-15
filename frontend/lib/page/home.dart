@@ -81,6 +81,46 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  Future<void> _editCategory(Category category) async {
+    final updated = await showCategoryDialog(context, category: category);
+    if (updated && mounted) {
+      await _loadCategories();
+    }
+  }
+
+  Future<void> _deleteCategory(Category category) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Hapus kategori?'),
+        content: Text('Kategori "${category.name}" akan dihapus.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Batal'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true) return;
+
+    try {
+      await ApiService.deleteCategory(category.id);
+      if (!mounted) return;
+      await _loadCategories();
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Gagal hapus kategori: $error')));
+    }
+  }
+
   Future<void> _deletePost(Post post) async {
     final confirm = await showDialog<bool>(
       context: context,
@@ -129,10 +169,26 @@ class _HomePageState extends State<HomePage> {
               separatorBuilder: (context, index) => const SizedBox(width: 8),
               itemBuilder: (context, index) {
                 final category = _categories[index];
-                return ChoiceChip(
-                  label: Text(category.name),
-                  selected: category.id == _selectedCategoryId,
-                  onSelected: (_) => _selectCategory(category.id),
+                return Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ChoiceChip(
+                      label: Text(category.name),
+                      selected: category.id == _selectedCategoryId,
+                      onSelected: (_) => _selectCategory(category.id),
+                    ),
+                    IconButton(
+                      tooltip: 'Edit category',
+                      icon: const Icon(Icons.edit, size: 18),
+                      onPressed: () => _editCategory(category),
+                    ),
+                    IconButton(
+                      tooltip: 'Delete category',
+                      icon: const Icon(Icons.delete, size: 18),
+                      color: Colors.red,
+                      onPressed: () => _deleteCategory(category),
+                    ),
+                  ],
                 );
               },
             ),

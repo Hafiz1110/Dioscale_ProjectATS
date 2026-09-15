@@ -131,15 +131,20 @@ class _AddingPageState extends State<AddingPage> {
   }
 }
 
-Future<bool> showCategoryDialog(BuildContext context) async {
+Future<bool> showCategoryDialog(
+  BuildContext context, {
+  Category? category,
+}) async {
   final nameController = TextEditingController();
+  nameController.text = category?.name ?? '';
+  final isEditing = category != null;
 
   try {
     final result = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Tambah Kategori'),
+          title: Text(isEditing ? 'Edit Kategori' : 'Tambah Kategori'),
           content: TextField(
             controller: nameController,
             decoration: const InputDecoration(labelText: 'Nama kategori'),
@@ -155,18 +160,29 @@ Future<bool> showCategoryDialog(BuildContext context) async {
                 if (name.isEmpty) return;
 
                 try {
-                  await ApiService.createCategory(name: name);
+                  if (isEditing) {
+                    await ApiService.updateCategory(
+                      id: category.id,
+                      name: name,
+                    );
+                  } else {
+                    await ApiService.createCategory(name: name);
+                  }
                   if (dialogContext.mounted) {
                     Navigator.pop(dialogContext, true);
                   }
                 } catch (error) {
                   if (!dialogContext.mounted) return;
                   ScaffoldMessenger.of(dialogContext).showSnackBar(
-                    SnackBar(content: Text('Gagal menambah kategori: $error')),
+                    SnackBar(
+                      content: Text(
+                        'Gagal ${isEditing ? 'mengubah' : 'menambah'} kategori: $error',
+                      ),
+                    ),
                   );
                 }
               },
-              child: const Text('Simpan'),
+              child: Text(isEditing ? 'Update' : 'Simpan'),
             ),
           ],
         );
