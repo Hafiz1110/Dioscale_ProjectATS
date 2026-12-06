@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:project_rpl3/page/home.dart';
+import 'package:project_rpl3/app_theme.dart';
 import 'package:project_rpl3/page/login.dart';
-import 'package:project_rpl3/page/register.dart';
 
 void main() {
-  runApp(MyApp());
+  runApp(const MyApp());
 }
 
 class MyApp extends StatelessWidget {
@@ -13,11 +12,9 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      routes: {
-        "/login": (context) => LoginPage(),
-        "/register": (context) => RegisterPage(),
-        "/home": (context) => HomePage(),
-      },
+      title: 'Dioscale',
+      debugShowCheckedModeBanner: false,
+      theme: buildAppTheme(),
       home: const LoginPage(),
     );
   }

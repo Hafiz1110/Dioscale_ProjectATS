@@ -1,8 +1,7 @@
 import express from 'express';
 import cors from 'cors';
-import categoryRoutes from './routes/routes.js';
-
-
+import libraryRoutes from './routes/routes.js';
+import { errorHandler, notFoundHandler } from './middlewares/error.middleware.js';
 
 const app = express();
 
@@ -13,16 +12,20 @@ app.use(express.urlencoded({ extended: true }));
 app.get('/', (req, res) => {
   res.status(200).json({
     success: true,
-    message: 'REST API Blog App SMK Taruna Bhakti aktif',
+    message: 'DioScale API aktif',
     version: '1.0.0',
     endpoints: {
+      auth: '/api/auth',
       categories: '/api/categories',
-      posts: '/api/posts',
+      products: '/api/products',
+      orders: '/api/orders',
+      transactions: '/api/transactions',
     },
   });
 });
 
-app.use('/api', categoryRoutes);
-
+app.use('/api', libraryRoutes);
+app.use(notFoundHandler);
+app.use(errorHandler);
 
 export default app;

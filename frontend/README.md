@@ -1,17 +1,19 @@
-# project_rpl3
+# Dioscale
 
-A new Flutter project.
+Flutter client for the Dioscale API.
 
-## Getting Started
+## Backend connection
 
-This project is a starting point for a Flutter application.
+The app uses `http://localhost:3000/api` by default on web and desktop, and
+`http://10.0.2.2:3000/api` on the Android emulator. Start the backend on port
+`3000` before running the app.
 
-A few resources to get you started if this is your first Flutter project:
+For a physical device or a backend hosted elsewhere, pass the reachable API
+base URL when launching Flutter:
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+```shell
+flutter run --dart-define=API_BASE_URL=http://192.168.1.10:3000/api
+```
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Replace `192.168.1.10` with the backend machine's address. The URL must include
+the `/api` path.

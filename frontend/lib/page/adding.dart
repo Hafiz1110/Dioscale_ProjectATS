@@ -1,196 +1,150 @@
 import 'package:flutter/material.dart';
+import 'package:project_rpl3/app_theme.dart';
 import 'package:project_rpl3/api/api.dart';
 
 class AddingPage extends StatefulWidget {
-  final Post? post;
+  final Category? category;
+  final String token;
 
-  const AddingPage({super.key, this.post});
+  const AddingPage({super.key, required this.token, this.category});
 
   @override
   State<AddingPage> createState() => _AddingPageState();
 }
 
 class _AddingPageState extends State<AddingPage> {
-  late final TextEditingController _titleController;
-  late final TextEditingController _contentController;
-  late final TextEditingController _categoryController;
-  late final TextEditingController _authorController;
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _nameController;
+  late final TextEditingController _descriptionController;
+  bool _saving = false;
 
-  bool get _isEditing => widget.post != null;
+  bool get _isEditing => widget.category != null;
 
   @override
   void initState() {
     super.initState();
-    _titleController = TextEditingController(text: widget.post?.title ?? '');
-    _contentController = TextEditingController(
-      text: widget.post?.content ?? '',
+    _nameController = TextEditingController(
+      text: widget.category?.name ?? '',
     );
-    _categoryController = TextEditingController(
-      text: (widget.post?.categoryId ?? 1).toString(),
+    _descriptionController = TextEditingController(
+      text: widget.category?.descriptionText ?? '',
     );
-    _authorController = TextEditingController(text: widget.post?.author ?? '');
   }
 
-  Future<void> _savePost() async {
-    final title = _titleController.text.trim();
-    final content = _contentController.text.trim();
-    final categoryId = int.tryParse(_categoryController.text.trim());
-    final author = _authorController.text.trim();
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _descriptionController.dispose();
+    super.dispose();
+  }
 
-    if (title.isEmpty ||
-        content.isEmpty ||
-        categoryId == null ||
-        author.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Semua field harus diisi 🗿')),
-      );
-      return;
-    }
-
+  Future<void> _save() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _saving = true);
     try {
       if (_isEditing) {
-        await ApiService.updatePost(
-          id: widget.post!.id,
-          title: title,
-          content: content,
-          categoryId: categoryId,
-          author: author,
+        await ApiService.updateCategory(
+          id: widget.category!.id,
+          name: _nameController.text.trim(),
+          descriptionText: _descriptionController.text.trim(),
+          token: widget.token,
         );
       } else {
-        await ApiService.createPost(
-          title: title,
-          content: content,
-          categoryId: categoryId,
-          author: author,
+        await ApiService.createCategory(
+          name: _nameController.text.trim(),
+          descriptionText: _descriptionController.text.trim(),
+          token: widget.token,
         );
       }
-
       if (!mounted) return;
       Navigator.pop(context, true);
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Gagal menyimpan post: $error')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Gagal ${_isEditing ? 'mengubah' : 'membuat'} kategori: $error',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
   }
-
-  // nyoooooon
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isEditing ? 'Edit Post' : 'Tambah Post'),
-        backgroundColor: Colors.blue,
+        title: Text(_isEditing ? 'Ubah kategori' : 'Tambah kategori'),
+        foregroundColor: AppColors.secondary,
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          children: [
-            TextField(
-              controller: _titleController,
-              decoration: const InputDecoration(labelText: 'Judul'),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _contentController,
-              maxLines: 5,
-              decoration: const InputDecoration(labelText: 'Konten'),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _categoryController,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Category ID',
-                border: OutlineInputBorder(),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TextFormField(
+                      controller: _nameController,
+                      decoration: const InputDecoration(
+                        labelText: 'Nama kategori',
+                      ),
+                      validator: _required,
+                    ),
+                    const SizedBox(height: 14),
+                    TextFormField(
+                      controller: _descriptionController,
+                      maxLength: 255,
+                      maxLines: 3,
+                      decoration: const InputDecoration(
+                        labelText: 'Deskripsi kategori',
+                      ),
+                      validator: _required,
+                    ),
+                    const SizedBox(height: 20),
+                    FilledButton(
+                      onPressed: _saving ? null : _save,
+                      child: _saving
+                          ? const SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: AppColors.primaryBackground,
+                              ),
+                            )
+                          : Text(_isEditing ? 'Simpan perubahan' : 'Simpan'),
+                    ),
+                  ],
+                ),
               ),
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _authorController,
-              textInputAction: TextInputAction.done,
-              decoration: const InputDecoration(
-                labelText: 'Nama author',
-                border: OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 24),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: _savePost,
-                child: Text(_isEditing ? 'Update' : 'Simpan'),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
+
+  String? _required(String? value) =>
+      value == null || value.trim().isEmpty ? 'Field wajib diisi' : null;
 }
 
 Future<bool> showCategoryDialog(
   BuildContext context, {
   Category? category,
+  required String token,
 }) async {
-  final nameController = TextEditingController();
-  nameController.text = category?.name ?? '';
-  final isEditing = category != null;
-
-  try {
-    final result = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: Text(isEditing ? 'Edit Kategori' : 'Tambah Kategori'),
-          content: TextField(
-            controller: nameController,
-            decoration: const InputDecoration(labelText: 'Nama kategori'),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Batal'),
-            ),
-            ElevatedButton(
-              onPressed: () async {
-                final name = nameController.text.trim();
-                if (name.isEmpty) return;
-
-                try {
-                  if (isEditing) {
-                    await ApiService.updateCategory(
-                      id: category.id,
-                      name: name,
-                    );
-                  } else {
-                    await ApiService.createCategory(name: name);
-                  }
-                  if (dialogContext.mounted) {
-                    Navigator.pop(dialogContext, true);
-                  }
-                } catch (error) {
-                  if (!dialogContext.mounted) return;
-                  ScaffoldMessenger.of(dialogContext).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        'Gagal ${isEditing ? 'mengubah' : 'menambah'} kategori: $error',
-                      ),
-                    ),
-                  );
-                }
-              },
-              child: Text(isEditing ? 'Update' : 'Simpan'),
-            ),
-          ],
-        );
-      },
-    );
-
-    return result ?? false;
-  } finally {
-    nameController.dispose();
-  }
+  final result = await Navigator.push<bool>(
+    context,
+    MaterialPageRoute(
+      builder: (_) => AddingPage(category: category, token: token),
+    ),
+  );
+  return result ?? false;
 }

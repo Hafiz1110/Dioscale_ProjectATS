@@ -1,20 +1,21 @@
 import app from './app.js';
-import pool from './anjay database/database.js';
+import pool from './database/database.js';
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT || 3000);
 
 const startServer = async () => {
   try {
     const connection = await pool.getConnection();
-    console.log(' Terhubung ke database MySQL');
+    console.log('Terhubung ke database MySQL');
     connection.release();
 
     app.listen(PORT, () => {
-      console.log(` yey nyala 🗿🗿🗿🗿🗿🗿🗿 http://localhost:${PORT}`);
+      console.log(`DioScale API listening on http://localhost:${PORT}`);
     });
-  } catch (error: any) {
-    console.error(' yaelah gagal segal cok', error.message);
-    console.log('Pastikan MySQL aktif dan database db_blog_app sudah dibuat.');
+  } catch (error) {
+    console.error('Gagal terhubung ke database MySQL:', error);
+    console.error('Pastikan MySQL aktif dan schema.sql sudah dijalankan.');
+    process.exitCode = 1;
   }
 };
 
