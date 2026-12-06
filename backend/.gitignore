@@ -1,4 +1,7 @@
-.env
-dist/
 node_modules/
-Err_Vll.ts
+backend/node_modules/
+frontend/node_modules/
+
+.env
+.env.*
+!.env.example
