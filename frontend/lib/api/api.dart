@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 import 'package:image_picker/image_picker.dart';
 
 class DioScaleUser {
@@ -164,6 +165,17 @@ Exception _responseError(http.Response response, String fallback) {
 
 class ApiService {
   static const _configuredBaseUrl = String.fromEnvironment('API_BASE_URL');
+
+  static MediaType _imageMediaType(XFile image) {
+    final extension = image.name.split('.').last.toLowerCase();
+    final subtype = switch (extension) {
+      'jpg' || 'jpeg' => 'jpeg',
+      'png' => 'png',
+      'webp' => 'webp',
+      _ => throw FormatException('Format gambar harus JPG, PNG, atau WEBP'),
+    };
+    return MediaType('image', subtype);
+  }
 
   static String get baseUrl {
     if (_configuredBaseUrl.isNotEmpty) {
@@ -339,6 +351,7 @@ class ApiService {
           'image',
           await image.readAsBytes(),
           filename: image.name,
+          contentType: _imageMediaType(image),
         ),
       );
     }
@@ -385,6 +398,7 @@ class ApiService {
           'image',
           await image.readAsBytes(),
           filename: image.name,
+          contentType: _imageMediaType(image),
         ),
       );
       final streamedResponse = await request.send();
@@ -426,6 +440,8 @@ class ApiService {
     required String token,
     required String projectName,
     int? productId,
+    int quantity = 1,
+    bool simulatePayment = false,
     String? description,
     String? scale,
     int? price,
@@ -437,6 +453,8 @@ class ApiService {
       body: jsonEncode({
         'project_name': projectName,
         if (productId != null) 'product_id': productId,
+        if (productId != null) 'quantity': quantity,
+        if (simulatePayment) 'simulate_payment': true,
         if (description?.trim().isNotEmpty == true)
           'description_text': description!.trim(),
         if (scale?.trim().isNotEmpty == true) 'scale': scale!.trim(),

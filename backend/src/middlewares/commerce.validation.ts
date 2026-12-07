@@ -22,6 +22,8 @@ const productSchema = z.object({
 const orderSchema = z.object({
   product_id: positiveId.nullable().optional(),
   project_name: z.string().trim().min(1, 'Nama proyek wajib diisi').max(150),
+  quantity: z.coerce.number().int().positive().max(2147483647).optional(),
+  simulate_payment: z.boolean().optional(),
   description_text: optionalText(255),
   scale: optionalText(50),
   price: nonNegativeInteger.nullable().optional(),

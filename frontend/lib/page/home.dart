@@ -166,20 +166,21 @@ class _ProductsTabState extends State<_ProductsTab> {
   }
 
   Future<void> _createProductOrder(Product product) async {
-    final details = await _askOrderDetails(context);
-    if (details == null || !mounted) return;
+    final quantity = await _askProductPurchase(context, product);
+    if (quantity == null || !mounted) return;
     try {
       await ApiService.createOrder(
         token: widget.token,
         productId: product.id,
-        projectName: details.projectName,
-        description: details.description,
-        scale: details.scale,
+        projectName: product.name,
+        quantity: quantity,
+        simulatePayment: true,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Pesanan berhasil dikirim')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Pembelian simulasi berhasil')),
+      );
+      await _loadProducts();
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(
@@ -408,52 +409,60 @@ class _ProductsTabState extends State<_ProductsTab> {
   }
 }
 
-class _OrderDetails {
-  final String projectName;
-  final String description;
-  final String scale;
-
-  const _OrderDetails(this.projectName, this.description, this.scale);
-}
-
-Future<_OrderDetails?> _askOrderDetails(BuildContext context) async {
+Future<int?> _askProductPurchase(BuildContext context, Product product) async {
   final formKey = GlobalKey<FormState>();
-  final projectController = TextEditingController();
-  final descriptionController = TextEditingController();
-  final scaleController = TextEditingController();
+  var quantity = 1;
 
-  try {
-    return await showDialog<_OrderDetails>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Buat pesanan'),
+  return showDialog<int>(
+    context: context,
+    builder: (dialogContext) => StatefulBuilder(
+      builder: (context, setDialogState) => AlertDialog(
+        title: const Text('Beli produk'),
         content: Form(
           key: formKey,
           child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                TextFormField(
-                  controller: projectController,
-                  decoration: const InputDecoration(labelText: 'Nama proyek'),
-                  validator: (value) => value == null || value.trim().isEmpty
-                      ? 'Nama proyek wajib diisi'
-                      : null,
+                Text(
+                  product.name,
+                  style: Theme.of(context).textTheme.titleMedium,
                 ),
+                const SizedBox(height: 8),
+                Text('Harga satuan: Rp ${product.price}'),
+                Text('Stok tersedia: ${product.stock}'),
+                const SizedBox(height: 12),
                 TextFormField(
-                  controller: descriptionController,
+                  initialValue: '1',
                   decoration: const InputDecoration(
-                    labelText: 'Deskripsi (opsional)',
+                    labelText: 'Jumlah beli',
+                    suffixText: 'pcs',
                   ),
-                  maxLines: 3,
+                  keyboardType: TextInputType.number,
+                  onChanged: (value) {
+                    setDialogState(() => quantity = int.tryParse(value) ?? 0);
+                  },
+                  validator: (value) {
+                    final amount = int.tryParse(value?.trim() ?? '');
+                    if (amount == null || amount < 1) {
+                      return 'Masukkan jumlah minimal 1';
+                    }
+                    if (amount > product.stock) {
+                      return 'Jumlah melebihi stok tersedia';
+                    }
+                    return null;
+                  },
                 ),
-                TextFormField(
-                  controller: scaleController,
-                  decoration: const InputDecoration(
-                    labelText: 'Skala (opsional)',
-                    hintText: 'Contoh: 1:24',
+                const SizedBox(height: 12),
+                Text(
+                  'Total: Rp ${product.price * quantity}',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
+                const SizedBox(height: 4),
+                const Text('Pembayaran simulasi langsung berhasil.'),
               ],
             ),
           ),
@@ -466,23 +475,12 @@ Future<_OrderDetails?> _askOrderDetails(BuildContext context) async {
           FilledButton(
             onPressed: () {
               if (!formKey.currentState!.validate()) return;
-              Navigator.pop(
-                dialogContext,
-                _OrderDetails(
-                  projectController.text.trim(),
-                  descriptionController.text.trim(),
-                  scaleController.text.trim(),
-                ),
-              );
+              Navigator.pop(dialogContext, quantity);
             },
-            child: const Text('Kirim pesanan'),
+            child: const Text('Bayar sekarang'),
           ),
         ],
       ),
-    );
-  } finally {
-    projectController.dispose();
-    descriptionController.dispose();
-    scaleController.dispose();
-  }
+    ),
+  );
 }

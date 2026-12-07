@@ -19,6 +19,7 @@ interface OrderRow extends RowDataPacket {
 interface ProductPriceRow extends RowDataPacket {
   id: number;
   price: number;
+  stock: number;
 }
 
 interface OrderImageRow extends RowDataPacket {
@@ -107,13 +108,20 @@ export const createOrder = async (req: Request, res: Response) => {
 
   try {
     const input = req.body as CreateOrderInput;
+    if (input.simulate_payment && !input.product_id) {
+      return res.status(400).json({
+        success: false,
+        message: 'Pembayaran simulasi hanya tersedia untuk pembelian produk',
+      });
+    }
     await connection.beginTransaction();
     transactionStarted = true;
 
     let price = input.price ?? null;
+    const quantity = input.quantity ?? 1;
     if (input.product_id !== undefined && input.product_id !== null) {
       const [products] = await connection.query<ProductPriceRow[]>(
-        'SELECT id, price FROM products WHERE id = ? FOR UPDATE',
+        'SELECT id, price, stock FROM products WHERE id = ? FOR UPDATE',
         [input.product_id]
       );
       if (products.length === 0) {
@@ -121,7 +129,28 @@ export const createOrder = async (req: Request, res: Response) => {
         transactionStarted = false;
         return res.status(404).json({ success: false, message: 'Produk tidak ditemukan' });
       }
-      price = products[0].price;
+      if (products[0].stock < quantity) {
+        await connection.rollback();
+        transactionStarted = false;
+        return res.status(409).json({
+          success: false,
+          message: 'Stok produk tidak mencukupi',
+        });
+      }
+      const totalPrice = products[0].price * quantity;
+      if (!Number.isSafeInteger(totalPrice) || totalPrice > 2147483647) {
+        await connection.rollback();
+        transactionStarted = false;
+        return res.status(400).json({
+          success: false,
+          message: 'Total harga pesanan melebihi batas',
+        });
+      }
+      price = totalPrice;
+      await connection.query<ResultSetHeader>(
+        'UPDATE products SET stock = stock - ? WHERE id = ?',
+        [quantity, input.product_id]
+      );
     }
 
     const [result] = await connection.query<ResultSetHeader>(
@@ -144,11 +173,21 @@ export const createOrder = async (req: Request, res: Response) => {
         values
       );
     }
+    if (input.simulate_payment) {
+      await connection.query<ResultSetHeader>(
+        `INSERT INTO transactions
+           (order_id, amount, payment_method, payment_status, paid_at)
+         VALUES (?, ?, 'Simulasi', 'success', CURRENT_TIMESTAMP)`,
+        [result.insertId, price]
+      );
+    }
     await connection.commit();
     transactionStarted = false;
     return res.status(201).json({
       success: true,
-      message: 'Pesanan berhasil dibuat',
+      message: input.simulate_payment
+        ? 'Pembelian simulasi berhasil'
+        : 'Pesanan berhasil dibuat',
       data: {
         id: result.insertId,
         user_id: req.authUser!.id,
@@ -157,6 +196,8 @@ export const createOrder = async (req: Request, res: Response) => {
         description_text: input.description_text ?? null,
         scale: input.scale ?? null,
         price,
+        ...(input.product_id != null ? { quantity } : {}),
+        ...(input.simulate_payment ? { payment_status: 'success' } : {}),
         images: input.image_urls ?? [],
       },
     });
@@ -253,6 +294,8 @@ export const deleteOrderImage = async (req: Request, res: Response) => {
 interface CreateOrderInput {
   product_id?: number | null;
   project_name: string;
+  quantity?: number;
+  simulate_payment?: boolean;
   description_text?: string | null;
   scale?: string | null;
   price?: number | null;
