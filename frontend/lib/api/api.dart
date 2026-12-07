@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 
@@ -171,7 +170,7 @@ class ApiService {
       return _configuredBaseUrl.replaceFirst(RegExp(r'/$'), '');
     }
 
-    return 'https://dioscale-project-ats-knl6.vercel.app/';
+    return 'https://dioscale-project-ats-knl6.vercel.app/api';
   }
 
   static Map<String, String> _headers(String? token, {bool json = false}) => {
