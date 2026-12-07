@@ -171,10 +171,7 @@ class ApiService {
       return _configuredBaseUrl.replaceFirst(RegExp(r'/$'), '');
     }
 
-    final host = !kIsWeb && defaultTargetPlatform == TargetPlatform.android
-        ? '10.0.2.2'
-        : 'localhost';
-    return 'http://$host:3000/api';
+    return 'https://dioscale-project-ats-knl6.vercel.app/';
   }
 
   static Map<String, String> _headers(String? token, {bool json = false}) => {
